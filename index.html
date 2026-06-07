@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StokAI — Yapay Zeka ile Stok Analizi</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0a0a0f;
+      --surface: #12121a;
+      --border:  #1e1e2e;
+      --accent:  #6366f1;
+      --accent2: #8b5cf6;
+      --text:    #e2e8f0;
+      --muted:   #94a3b8;
+      --green:   #22c55e;
+      --radius:  14px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; width: 100%; z-index: 100;
+      background: rgba(10,10,15,.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 6%;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo {
+      font-size: 1.25rem; font-weight: 700;
+      color: var(--text); text-decoration: none;
+    }
+    .logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 2rem; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: .92rem; transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    @media (max-width: 600px) { .nav-links { display: none; } }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 6% 90px;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% -5%, rgba(99,102,241,.17) 0%, transparent 65%),
+        var(--bg);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(99,102,241,.13);
+      border: 1px solid rgba(99,102,241,.32);
+      color: #a5b4fc;
+      font-size: .78rem; font-weight: 600; letter-spacing: .06em;
+      padding: .3rem 1rem; border-radius: 99px;
+      margin-bottom: 1.6rem;
+    }
+    h1 {
+      font-size: clamp(2.2rem, 6vw, 4rem);
+      font-weight: 800; line-height: 1.15;
+      max-width: 800px;
+    }
+    h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      margin: 1.6rem auto 0;
+      max-width: 540px;
+      font-size: 1.12rem;
+      color: var(--muted);
+    }
+    .scroll-hint {
+      margin-top: 2.8rem;
+      display: inline-flex; align-items: center; gap: .5rem;
+      color: var(--muted); font-size: .85rem; text-decoration: none;
+      border: 1px solid var(--border);
+      padding: .5rem 1.2rem; border-radius: 99px;
+      transition: border-color .2s, color .2s;
+    }
+    .scroll-hint:hover { border-color: var(--accent); color: var(--text); }
+
+    /* ── DEMO CARD ── */
+    .demo-card {
+      margin: 3.2rem auto 0;
+      max-width: 740px; width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,.5);
+    }
+    .demo-bar {
+      background: #0d0d16;
+      padding: .6rem 1rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .demo-label { margin-left: .5rem; font-size: .78rem; color: var(--muted); }
+    .demo-body { padding: 1.2rem 1.5rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      color: var(--muted); font-size: .72rem; text-align: left;
+      padding: .4rem .6rem; border-bottom: 1px solid var(--border);
+      text-transform: uppercase; letter-spacing: .05em;
+    }
+    td {
+      padding: .5rem .6rem;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      color: var(--text); font-size: .82rem;
+    }
+    .num-green { color: var(--green); font-weight: 700; }
+    .chip {
+      display: inline-block;
+      background: rgba(34,197,94,.11); color: var(--green);
+      font-size: .68rem; padding: .12rem .45rem; border-radius: 4px;
+      margin-right: .3rem;
+    }
+
+    /* ── SECTION ORTAK ── */
+    section { padding: 100px 6%; }
+    .label {
+      font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+      color: var(--accent); text-transform: uppercase; margin-bottom: .6rem;
+    }
+    h2 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 800; line-height: 1.2; }
+    .sub { margin-top: .9rem; color: var(--muted); max-width: 520px; font-size: 1rem; }
+
+    /* ── NASIL ÇALIŞIR ── */
+    .how {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .steps {
+      margin-top: 3.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 2rem;
+    }
+    .step-num {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(99,102,241,.14);
+      border: 1px solid rgba(99,102,241,.28);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .92rem; font-weight: 800; color: var(--accent);
+      margin-bottom: 1rem;
+    }
+    .step h3 { font-size: 1.05rem; margin-bottom: .4rem; }
+    .step p  { color: var(--muted); font-size: .9rem; }
+
+    /* ── ÖZELLİKLER ── */
+    .grid {
+      margin-top: 3rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 1.4rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.7rem;
+      transition: border-color .2s, transform .2s;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .icon { font-size: 1.5rem; margin-bottom: .9rem; }
+    .card h3 { font-size: 1rem; margin-bottom: .35rem; }
+    .card p  { color: var(--muted); font-size: .88rem; }
+
+    /* ── SSS ── */
+    .faq-wrap {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .faq-list { margin-top: 2.5rem; max-width: 680px; }
+    details { border-bottom: 1px solid var(--border); padding: 1.15rem 0; }
+    summary {
+      font-weight: 600; cursor: pointer; list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: .97rem;
+    }
+    summary::after { content: "+"; color: var(--accent); font-size: 1.15rem; }
+    details[open] summary::after { content: "−"; }
+    details p { color: var(--muted); font-size: .9rem; margin-top: .7rem; line-height: 1.75; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 2rem 6%;
+      text-align: center;
+    }
+    footer p { color: var(--muted); font-size: .82rem; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="#"><span>Stok</span>AI</a>
+  <div class="nav-links">
+    <a href="#nasil-calisir">Nasıl Çalışır</a>
+    <a href="#ozellikler">Özellikler</a>
+    <a href="#sss">SSS</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="badge">✦ Yapay Zeka Destekli Envanter Yönetimi</div>
+  <h1>Stok kararlarını<br/><em>yapay zekaya</em> bırakın</h1>
+  <p class="hero-sub">Excel'inizi yükleyin — sistem hangi üründen kaç adet sipariş vermeniz gerektiğini analiz eder ve gerekçesiyle birlikte size geri döner.</p>
+  <a class="scroll-hint" href="#nasil-calisir">Nasıl çalışır? ↓</a>
+
+  <!-- Demo Tablo -->
+  <div class="demo-card">
+    <div class="demo-bar">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+      <span class="demo-label">Analiz_20260607_Sonuc.xlsx</span>
+    </div>
+    <div class="demo-body">
+      <table>
+        <thead>
+          <tr>
+            <th>Ürün Kodu</th>
+            <th>Son 45 Gün Satış</th>
+            <th>Depo Stoğu</th>
+            <th>Sipariş Adedi</th>
+            <th>Gerekçe</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>PRD-0041</td>
+            <td>284</td>
+            <td>12</td>
+            <td><span class="num-green">240</span></td>
+            <td><span class="chip">✓</span>Satış hızı yüksek, stok 5 günde tükenecek.</td>
+          </tr>
+          <tr>
+            <td>PRD-0089</td>
+            <td>67</td>
+            <td>310</td>
+            <td><span class="num-green">0</span></td>
+            <td><span class="chip">✓</span>Mevcut stok 3 aylık satışı karşılıyor.</td>
+          </tr>
+          <tr>
+            <td>PRD-0112</td>
+            <td>198</td>
+            <td>45</td>
+            <td><span class="num-green">180</span></td>
+            <td><span class="chip">✓</span>Mağaza stokları kritik seviyenin altında.</td>
+          </tr>
+          <tr>
+            <td>PRD-0204</td>
+            <td>520</td>
+            <td>8</td>
+            <td><span class="num-green">500</span></td>
+            <td><span class="chip">✓</span>En çok satan ürün, depo stoğu kritik.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- NASIL ÇALIŞIR -->
+<section class="how" id="nasil-calisir">
+  <div class="label">Süreç</div>
+  <h2>3 adımda çalışır</h2>
+  <p class="sub">Kurulum tamamlandıktan sonra tek yapmanız gereken Excel'i yüklemektir. Geri kalanı otomatik işler.</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Excel'i Yükleyin</h3>
+      <p>Stok ve satış verilerinizi içeren Excel dosyasını Google Drive'daki belirlenen klasöre atın.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Sistem Analiz Eder</h3>
+      <p>Yapay zeka her ürünün satış eğilimini, alış geçmişini ve mağaza bazlı stok durumunu birlikte değerlendirir.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Sonuç Hazır</h3>
+      <p>Sipariş adedi ve Türkçe gerekçesiyle tamamlanmış Excel, aynı Drive klasörünüze otomatik düşer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ÖZELLİKLER -->
+<section id="ozellikler">
+  <div class="label">Özellikler</div>
+  <h2>Sistemin yetenekleri</h2>
+  <p class="sub">Kural tabanlı formüllerin göremediği bağlamı, yapay zeka okur ve her ürünü ayrı ayrı değerlendirir.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="icon">🧠</div>
+      <h3>Bağlamsal Muhakeme</h3>
+      <p>Satış trendi, giriş hızı, mağaza stokları ve geçmiş verileri birlikte değerlendirilerek karar üretilir. Tek bir formül değil, gerçek analiz.</p>
+    </div>
+    <div class="card">
+      <div class="icon">⚡</div>
+      <h3>Otomatik Tespit</h3>
+      <p>Dosyayı Drive'a yüklemek yeterli. Sistem dosyayı otomatik algılar, işler ve sonucu geri yükler. Hiçbir manuel adım gerekmez.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔢</div>
+      <h3>Büyük Katalog Desteği</h3>
+      <p>Binlerce ürün satırını aynı anda işler. Katalog büyüklüğüne göre süre değişir; teknik bir üst sınır yoktur.</p>
+    </div>
+    <div class="card">
+      <div class="icon">📝</div>
+      <h3>Türkçe Gerekçe</h3>
+      <p>Her sipariş kararının yanında sade Türkçe açıklama bulunur. Her adımın neden önerildiğini görebilirsiniz.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🏪</div>
+      <h3>Çoklu Mağaza Analizi</h3>
+      <p>Her şubenin stoğu ayrı ayrı değerlendirilir. Şubeler arası dengesizlikler ve kritik eksikler tespit edilir.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔧</div>
+      <h3>Mevcut Yapıya Uyum</h3>
+      <p>Sistem, sizin Excel sütun yapınıza göre yapılandırılır. Dosya formatınızı veya çalışma alışkanlığınızı değiştirmenize gerek yoktur.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SSS -->
+<section class="faq-wrap" id="sss">
+  <div class="label">SSS</div>
+  <h2>Sık sorulan sorular</h2>
+  <div class="faq-list">
+    <details>
+      <summary>Excel'imin sütun isimleri farklıysa ne olur?</summary>
+      <p>Sorun olmaz. Sistem, mevcut Excel yapınıza göre yapılandırılır. Kurulum aşamasında hangi sütunun ne anlama geldiği eşleştirilir; dosyanızı değiştirmenize gerek kalmaz.</p>
+    </details>
+    <details>
+      <summary>Verilerim nerede işleniyor, güvende mi?</summary>
+      <p>Veriler yalnızca analiz süresi boyunca işlenir ve saklanmaz. Google Drive hesabınız size aittir; sistem yalnızca belirlediğiniz klasöre erişir.</p>
+    </details>
+    <details>
+      <summary>Kaç satırlık Excel işlenebilir?</summary>
+      <p>Teknik bir üst sınır yoktur. Büyük dosyalarda işlem süresi satır sayısıyla orantılı olarak artar; on binlerce satırlık kataloglar sorunsuz analiz edilebilir.</p>
+    </details>
+    <details>
+      <summary>Yapay zekanın kararları ne kadar güvenilir?</summary>
+      <p>Sistem satış trendi, alış geçmişi ve tüm stok kalemlerini birlikte değerlendirerek karar üretir. Her kararın yanında gerekçe bulunur; son onay her zaman size aittir.</p>
+    </details>
+    <details>
+      <summary>Sonuç ne zaman hazır olur?</summary>
+      <p>Dosyayı Drive'a yükledikten sonra sistem dosyayı otomatik algılar. İşlem süresi dosya boyutuna göre birkaç dakika ile yarım saat arasında değişir.</p>
+    </details>
+    <details>
+      <summary>İnternet bağlantısı kesilirse ne olur?</summary>
+      <p>Sistem bulut tabanlı çalıştığından yerel internet bağlantınızdan bağımsızdır. Siz dosyayı yükledikten sonra analiz, arka planda devam eder.</p>
+    </details>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 StokAI</p>
+</footer>
+
+</body>
+</html>
